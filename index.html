@@ -369,7 +369,7 @@
         </button>
         <button type="button" id="btnDownloadGabungan" onclick="closeDownloadMenuModal(); exportGabunganXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-slate-300 hover:bg-slate-50">
           <div id="dlGabunganIcon" class="w-9 h-9 rounded-lg bg-slate-200 text-slate-900 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-slate-900">Download Gabungan</div><div class="text-slate-500">Rekap hari ini: LSO + Hasil Opname + Dok. Masuk + Dok. Keluar (.xls)</div></div>
+          <div><div class="font-extrabold text-slate-900">Download Gabungan</div><div class="text-slate-500">Rekap hari ini: LSO + Hasil Opname + Dok. Masuk + Dok. Keluar + Aging Stock (.xls)</div></div>
         </button>
       </div>
     </div>
@@ -490,8 +490,10 @@
         <div class="flex justify-between px-3 py-1.5 bg-slate-900 text-white text-[11px]"><span id="bcScannerStatus">Arahkan kamera...</span><button type="button" onclick="stopBarcodeScanner()" class="text-red-300 font-bold">Tutup</button></div>
       </div>
       <div class="space-y-2">
-        <input id="bcPcodeSearch" type="text" placeholder="Cari PCODE / nama stok saat ini..." oninput="filterBarcodeSelect()" class="w-full px-2.5 py-2 border rounded" />
-        <select id="bcPcodeSelect" class="w-full px-2.5 py-2 border rounded bg-white font-mono"></select>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="bcPcode" list="pcodeOptions" type="text" required oninput="onBcPcodeInput()" placeholder="PCODE" class="px-2.5 py-2 border rounded bg-white font-mono" />
+          <input id="bcPcodename" type="text" readonly placeholder="Nama Barang" class="sm:col-span-2 px-2.5 py-2 border rounded bg-slate-50 text-slate-700" />
+        </div>
         <datalist id="pcodeOptions"></datalist>
         <select id="bcUnitType" class="w-full px-2.5 py-2 border rounded bg-slate-50 font-semibold">
           <option value="karton">BARCODE KARTON</option>
@@ -527,7 +529,8 @@
   <div id="toast" class="hidden fixed bottom-20 right-4 z-50 px-4 py-2 rounded bg-slate-900 text-white text-xs font-bold shadow"></div>
 
   <script>
-    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwM5L9XLjfm_e6MBqcAnZE3_Xq1FnECznwb3sXxR1QvdXQ75EoHFNg-TuU6YabMcbiSAw/exec";
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyDCNW708vYlDRgwg0ueCwYThEFA-RtREfhGGrjKDIS3pKl3qajRXo9ZsDlLLGFOB_nmQ/exec";
+    const CUSTOM_LOGO_URL = ""; // Opsional: isi dengan URL atau Base64 gambar logo jika ingin mengganti SVG bawaan
     const SERVER_STORAGE_KEY = "TOOLS_OPNAME_API_URL_V1";
     const PRIVILEGED_ROLES = new Set(["BOM", "AOM", "AOS", "KEPALA GUDANG"]);
     const RESTRICTED_OPERATOR_ROLES = new Set(["HELPER GUDANG", "CHECKER GUDANG"]);
@@ -542,6 +545,12 @@
     function renderEliteLogoSvg(containerId) {
       const el = document.getElementById(containerId);
       if (!el) return;
+
+      if (CUSTOM_LOGO_URL) {
+        el.innerHTML = `<img src="${CUSTOM_LOGO_URL}" alt="Logo" class="w-full h-full object-contain rounded-full" />`;
+        return;
+      }
+
       el.innerHTML = `<svg viewBox="0 0 200 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <path id="eliteArc-${containerId}" d="M 32,102 A 68,68 0 0,0 168,102" fill="none" />
@@ -568,8 +577,8 @@
         <rect x="40" y="102" width="120" height="29" fill="#e52b27" />
         <text x="100" y="125" text-anchor="middle" fill="#ffffff" font-size="25" font-weight="900" font-family="Arial, sans-serif" letter-spacing="1.5">ELITE</text>
         <text x="100" y="150" text-anchor="middle" fill="#e52b27" font-size="16" font-weight="900" font-family="Arial, sans-serif" letter-spacing="0.8">TEAM</text>
-        <text fill="#e52b27" font-size="9.5" font-weight="800" font-family="Arial, sans-serif" letter-spacing="0.3">
-          <textPath href="#eliteArc-${containerId}" startOffset="50%" text-anchor="middle">EXcelent, Leadership, Integrity, Teamwork, Enterpreneurship</textPath>
+        <text fill="#e52b27" font-size="9.2" font-weight="800" font-family="Arial, sans-serif" letter-spacing="0.2">
+          <textPath href="#eliteArc-${containerId}" startOffset="50%" text-anchor="middle">Excellent, Leadership, Integrity, Teamwork, Entrepreneurship</textPath>
         </text>
       </svg>`;
     }
@@ -1160,7 +1169,7 @@
       downloadBlob(lines.join("\n") + "\n", `HASIL OPNAME - ${gd}.txt`, "text/plain;charset=utf-8");
     }
 
-    // AGING EXPORT
+    // AGING EXPORT (FORMAT PERSIS TEMPLATE_UPLOAD AGING STOK: Sheet1 | Pcode | Periode | Tahun | (kosong))
     function openAgingSummaryModal() {
       if (!isWh01Active()) return showToast("Hanya WH01", true);
       document.getElementById("agingSummaryCount").textContent = `${state.agingRows.length} baris hari ini`;
@@ -1169,13 +1178,45 @@
       document.getElementById("agingSummaryModal").classList.remove("hidden");
     }
     function closeAgingSummaryModal() { document.getElementById("agingSummaryModal").classList.add("hidden"); }
-    function buildAgingXlsHtml(rows) {
-      const body = rows.map(r => `<tr><td>${escapeHtml(r.pcode)}</td><td>${escapeHtml(r.periode)}</td><td>${escapeHtml(r.tahun)}</td><td>${escapeHtml(r.qty)}</td></tr>`).join("");
-      return `<html><head><meta charset="UTF-8"/></head><body><table border="1" style="border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;"><thead><tr><th>PCODE</th><th>PERIODE</th><th>TAHUN</th><th>QTY</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
+    function buildAgingXlsXml(rows) {
+      const headerRow = `<Row>
+        <Cell ss:StyleID="Default"><Data ss:Type="String">Pcode</Data></Cell>
+        <Cell ss:StyleID="Default"><Data ss:Type="String">Periode</Data></Cell>
+        <Cell ss:StyleID="Default"><Data ss:Type="String">Tahun</Data></Cell>
+        <Cell ss:StyleID="Default"><Data ss:Type="String"></Data></Cell>
+      </Row>`;
+      const dataRows = (rows || []).map(r => {
+        const pcodeVal = String(r.pcode ?? "").trim();
+        const periodeRaw = String(r.periode ?? "").trim();
+        const tahunRaw = String(r.tahun ?? "").trim();
+        const qtyRaw = String(r.qty ?? "").trim();
+        const pcodeIsNum = /^\d+$/.test(pcodeVal);
+        const periodeIsNum = /^\d+$/.test(periodeRaw);
+        const tahunIsNum = /^\d+$/.test(tahunRaw);
+        return `<Row>
+          <Cell ss:StyleID="Default"><Data ss:Type="${pcodeIsNum ? "Number" : "String"}">${xmlEsc(pcodeVal)}</Data></Cell>
+          <Cell ss:StyleID="Default"><Data ss:Type="${periodeIsNum ? "Number" : "String"}">${xmlEsc(periodeRaw)}</Data></Cell>
+          <Cell ss:StyleID="Default"><Data ss:Type="${tahunIsNum ? "Number" : "String"}">${xmlEsc(tahunRaw)}</Data></Cell>
+          <Cell ss:StyleID="Default"><Data ss:Type="String">${xmlEsc(qtyRaw)}</Data></Cell>
+        </Row>`;
+      }).join("");
+      return `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Default"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+  </Styles>
+  <Worksheet ss:Name="Sheet1">
+    <Table>
+      ${headerRow}
+      ${dataRows}
+    </Table>
+  </Worksheet>
+</Workbook>`;
     }
     function exportAgingXls() {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
-      downloadBlob(buildAgingXlsHtml(state.agingRows), `AGING_STOCK_${state.branchName || "CABANG"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
+      downloadBlob(buildAgingXlsXml(state.agingRows), `AGING_STOCK_${state.branchName || "CABANG"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
     }
 
     // DOWNLOAD GABUNGAN
@@ -1189,7 +1230,10 @@
     function exportGabunganXls() {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
       try {
-        const mToday = getTodayDocs("MASUK"), kToday = getTodayDocs("KELUAR");
+        const mToday = getTodayDocs("MASUK");
+        const kToday = getTodayDocs("KELUAR");
+        const agingToday = isWh01Active() ? (state.agingRows || []) : [];
+
         const lsoXmlRows = state.items.map(it => {
           const kF = evalSafeExpr(it.kartonFisik), tF = evalSafeExpr(it.tengahFisik), pF = evalSafeExpr(it.kecilFisik);
           const c3 = Math.max(1, parseStockNumber(it.convUnit3) || 1), c2 = Math.max(1, parseStockNumber(it.convUnit2) || 1);
@@ -1236,6 +1280,9 @@
         const docHdr = `<Row>${xmlCell("TGL DOKUMEN","Hdr")}${xmlCell("NAMA DOKUMEN","Hdr")}${xmlCell("NO. DOKUMEN","Hdr")}${xmlCell("PCODE","Hdr")}${xmlCell("PCODENAME","Hdr")}${xmlCell("KARTON","Hdr")}${xmlCell("TENGAH","Hdr")}${xmlCell("KECIL","Hdr")}${xmlCell("CABANG","Hdr")}${xmlCell("USER","Hdr")}${xmlCell("TANGGAL","Hdr")}${xmlCell("JAM","Hdr")}</Row>`;
         const docXmlRows = (rows) => rows.map(r => `<Row>${xmlCell(r.tglDokumen,"Data")}${xmlCell(r.namaDokumen,"Data")}${xmlCell(r.noDokumen,"Data")}${xmlCell(r.pcode,"Data")}${xmlCell(r.pcodename,"Data")}${xmlCell(parseStockNumber(r.karton),"Num",true)}${xmlCell(parseStockNumber(r.tengah),"Num",true)}${xmlCell(parseStockNumber(r.kecil),"Num",true)}${xmlCell(r.cabang||state.branchName,"Data")}${xmlCell(r.user||state.user.nama,"Data")}${xmlCell(r.tanggal||todayStr(),"Data")}${xmlCell(r.jam||"","Data")}</Row>`).join("");
 
+        const agingHdr = `<Row>${xmlCell("Pcode","Hdr")}${xmlCell("Periode","Hdr")}${xmlCell("Tahun","Hdr")}${xmlCell("","Hdr")}</Row>`;
+        const agingXmlRows = agingToday.map(r => `<Row>${xmlCell(r.pcode,"Data")}${xmlCell(r.periode,"Data")}${xmlCell(r.tahun,"Data")}${xmlCell(String(r.qty ?? ""),"Data")}</Row>`).join("");
+
         const xmlDoc = `<?xml version="1.0"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
@@ -1249,6 +1296,7 @@
   <Worksheet ss:Name="HASIL OPNAME"><Table>${hasilHdr}${hasilRows}</Table></Worksheet>
   <Worksheet ss:Name="DOKUMEN MASUK"><Table>${docHdr}${docXmlRows(mToday)}</Table></Worksheet>
   <Worksheet ss:Name="DOKUMEN KELUAR"><Table>${docHdr}${docXmlRows(kToday)}</Table></Worksheet>
+  <Worksheet ss:Name="AGING STOCK"><Table>${agingHdr}${agingXmlRows}</Table></Worksheet>
 </Workbook>`;
         downloadBlob(xmlDoc, `GABUNGAN_OPNAME_${state.gd || "GD"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
         showToast("Download Gabungan (.xls) berhasil");
@@ -1290,7 +1338,7 @@
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
       const df = document.getElementById("historyDateSelect").value;
       const rows = df ? state.historyRows.filter(r => String(r.tanggal || "").slice(0, 10) === df) : state.historyRows;
-      downloadBlob(buildAgingXlsHtml(rows), `HISTORIS_AGING_STOCK_${df || "ALL"}.xls`, "application/vnd.ms-excel;charset=utf-8");
+      downloadBlob(buildAgingXlsXml(rows), `HISTORIS_AGING_STOCK_${df || "ALL"}.xls`, "application/vnd.ms-excel;charset=utf-8");
     }
     function downloadBlob(content, filename, mime) {
       if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
@@ -1302,26 +1350,34 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    // BARCODE & MULTI-PCODE SCAN
+    // BARCODE & MULTI-PCODE SCAN (KONSEP PCODE SAMA DENGAN DOKUMEN MASUK/KELUAR)
     function populatePcodeDatalist() {
       const stockItems = state.items.filter(i => parseStockNumber(i.stock) > 0);
       document.getElementById("pcodeOptions").innerHTML = stockItems.map(i => `<option value="${escapeHtml(i.pcode)}">${escapeHtml(i.pcodename)}</option>`).join("");
-      filterBarcodeSelect();
     }
-    function filterBarcodeSelect() {
-      const q = (document.getElementById("bcPcodeSearch").value || "").trim().toLowerCase();
-      const stockItems = state.items.filter(i => parseStockNumber(i.stock) > 0);
-      const list = q ? stockItems.filter(i => i.pcode.toLowerCase().includes(q) || String(i.pcodename || "").toLowerCase().includes(q)) : stockItems;
-      document.getElementById("bcPcodeSelect").innerHTML = list.map(i => `<option value="${escapeHtml(i.pcode)}">${escapeHtml(i.pcode)} - ${escapeHtml(i.pcodename)}</option>`).join("");
+    function onBcPcodeInput() {
+      const val = document.getElementById("bcPcode").value.trim().toLowerCase();
+      const f = state.items.find(i => i.pcode.toLowerCase() === val);
+      document.getElementById("bcPcodename").value = f ? f.pcodename : "";
     }
-    function openBarcodeModal() { populatePcodeDatalist(); renderBarcodeModalList(); document.getElementById("barcodeModal").classList.remove("hidden"); }
+    function openBarcodeModal(preset = "") {
+      populatePcodeDatalist();
+      document.getElementById("bcPcode").value = preset;
+      onBcPcodeInput();
+      renderBarcodeModalList();
+      document.getElementById("barcodeModal").classList.remove("hidden");
+    }
     function closeBarcodeModal() { stopBarcodeScanner(); document.getElementById("barcodeModal").classList.add("hidden"); }
-    function renderBarcodeModalList() { document.getElementById("barcodeList").innerHTML = state.barcodeRows.slice(0, 80).map(r => `<div class="p-2 flex justify-between"><div><b>${escapeHtml(r.pcode)}</b> ${escapeHtml(r.pcodename||"")}</div><button type="button" onclick="document.getElementById('bcPcodeSelect').value='${escapeAttr(r.pcode)}'" class="text-[#e52b27] font-bold">Pilih</button></div>`).join(""); }
+    function renderBarcodeModalList() {
+      document.getElementById("barcodeList").innerHTML = state.barcodeRows.slice(0, 80).map(r => `<div class="p-2 flex justify-between"><div><b>${escapeHtml(r.pcode)}</b> ${escapeHtml(r.pcodename||"")}</div><button type="button" onclick="document.getElementById('bcPcode').value='${escapeAttr(r.pcode)}';onBcPcodeInput();" class="text-[#e52b27] font-bold">Pilih</button></div>`).join("");
+    }
     async function saveBarcodeMaster() {
-      const pcode = document.getElementById("bcPcodeSelect").value, unitType = document.getElementById("bcUnitType").value, barcode = document.getElementById("bcCode").value.trim();
-      const item = state.items.find(i => i.pcode === pcode);
+      const pcode = document.getElementById("bcPcode").value.trim().toUpperCase();
+      const unitType = document.getElementById("bcUnitType").value;
+      const barcode = document.getElementById("bcCode").value.trim();
+      const item = state.items.find(i => i.pcode.toUpperCase() === pcode);
       if (!pcode || !barcode) return showToast("Pilih PCODE & Barcode", true);
-      const res = await callApi("update_barcode", { pcode, pcodename: item?.pcodename || "", unitType, barcode });
+      const res = await callApi("update_barcode", { pcode, pcodename: item?.pcodename || document.getElementById("bcPcodename").value.trim() || "", unitType, barcode });
       if (res?.status === "ok") { state.barcodeMap = res.map || {}; state.barcodeRows = res.rows || []; document.getElementById("bcCode").value = ""; renderBarcodeModalList(); showToast("Barcode tersimpan"); }
     }
 
