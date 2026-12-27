@@ -371,6 +371,10 @@
           <div id="dlGabunganIcon" class="w-9 h-9 rounded-lg bg-slate-200 text-slate-900 flex items-center justify-center shrink-0"></div>
           <div><div class="font-extrabold text-slate-900">DOWNLOAD LSO</div><div class="text-slate-500">REKAP HARI INI: LSO + HASIL OPNAME + DOK. MASUK + DOK. KELUAR + AGING STOCK (.XLS)</div></div>
         </button>
+        <button type="button" id="btnDownloadKksoPdf" onclick="closeDownloadMenuModal(); exportKksoPdf();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-rose-200 hover:bg-rose-50">
+          <div id="dlKksoIcon" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center shrink-0"></div>
+          <div><div class="font-extrabold text-rose-900">DOWNLOAD KKSO</div><div class="text-slate-500">KERTAS KERJA STOCK OPNAME BARANG (.PDF / PRINT)</div></div>
+        </button>
       </div>
     </div>
   </div>
@@ -643,7 +647,8 @@
         barcode:   `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M8 6v12M11 6v12M15 6v12M19 6v12"/></svg>`,
         upload:    `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 16V4m0 0l-4 4m4-4l4 4"/></svg>`,
         download:  `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>`,
-        history:   `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5M12 7v5l3 2"/></svg>`
+        history:   `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5M12 7v5l3 2"/></svg>`,
+        pdf:       `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm7 0v5h5M9 14h6M9 18h4"/></svg>`
       };
       return icons[name] || "";
     }
@@ -654,8 +659,8 @@
         ["menuDocKeluarSvg", "docOut"], ["menuAgingSvg", "clock"], ["menuBarcodeSvg", "barcode"],
         ["menuUploadSvg", "upload"], ["menuDownloadSvg", "download"], ["menuHistorisSvg", "history"],
         ["dlAgingIcon", "clock"], ["dlKeluarIcon", "docOut"], ["dlMasukIcon", "docIn"],
-        ["dlHasilIcon", "clipboard"], ["dlGabunganIcon", "download"], ["histOpnameIcon", "history"],
-        ["histMasukIcon", "docIn"], ["histKeluarIcon", "docOut"], ["histAgingIcon", "clock"]
+        ["dlHasilIcon", "clipboard"], ["dlGabunganIcon", "download"], ["dlKksoIcon", "pdf"],
+        ["histOpnameIcon", "history"], ["histMasukIcon", "docIn"], ["histKeluarIcon", "docOut"], ["histAgingIcon", "clock"]
       ];
       map.forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.innerHTML = iconSvg(key, "w-4 h-4"); });
     }
@@ -733,6 +738,7 @@
       document.getElementById("menuDownloadData")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnDownloadHasilOpname")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnDownloadGabungan")?.classList.toggle("hidden", !allowDownload);
+      document.getElementById("btnDownloadKksoPdf")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnDocDownloadTxt")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnExportAgingXls")?.classList.toggle("hidden", !allowDownload);
       document.getElementById("btnExportHistory")?.classList.toggle("hidden", !allowDownload);
@@ -874,10 +880,21 @@
         if (payload.tanggal) u.searchParams.set("tanggal", payload.tanggal);
         if (payload.gd || state.gd) u.searchParams.set("gd", payload.gd || state.gd);
         if (state.user.jabatan) u.searchParams.set("jabatan", state.user.jabatan);
-        return (await fetch(u.toString(), { cache: "no-store" })).json();
+        const resp = await fetch(u.toString(), { cache: "no-store" });
+        const text = await resp.text();
+        try {
+          return JSON.parse(text);
+        } catch (_) {
+          throw new Error("Respons server bukan JSON valid (kemungkinan HTML/error halaman).");
+        }
       }
       const res = await fetch(target, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, jabatan: state.user.jabatan || "", gd: state.gd || "", ...payload }) });
-      return res.json();
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw new Error("Respons server bukan JSON valid (kemungkinan HTML/error halaman).");
+      }
     }
 
     async function handleLogin(ev) {
@@ -1230,6 +1247,199 @@
       downloadBlob(lines.join("\n") + "\n", `HASIL OPNAME - ${gd}.txt`, "text/plain;charset=utf-8");
     }
 
+    // DOWNLOAD KKSO (PDF / PRINT VIEW)
+    function formatCutoffDateIndo(isoOrRaw) {
+      const norm = normalizeDateOnly(isoOrRaw) || todayStr();
+      const parts = norm.split("-").map(Number);
+      const dt = new Date(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1);
+      const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      const romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+      const mIdx = Math.max(0, Math.min(11, dt.getMonth()));
+      return {
+        dayName: days[dt.getDay()] || "",
+        dayNum: String(dt.getDate()),
+        monthName: months[mIdx] || "",
+        romanMonth: romans[mIdx] || "I",
+        year: String(dt.getFullYear())
+      };
+    }
+
+    function exportKksoPdf() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const items = Array.isArray(state.items) ? state.items : [];
+      if (!items.length) return showToast("Belum ada data barang untuk dicetak KKSO.", true);
+
+      const branch = state.branchName || state.user?.cabang || "-";
+      const wh = state.gd || "WH01";
+      const isWh01 = isWh01Active();
+      const cutoff = formatCutoffDateIndo(state.activeDate || todayStr());
+      const fallbackSvgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderFallbackLogoSvg("kkso"));
+      const logoSrc = CUSTOM_LOGO_URL || fallbackSvgDataUrl;
+
+      const rowsHtml = items.map((it, idx) => {
+        const c3 = Math.max(1, parseStockNumber(it.convUnit3) || 1);
+        const c2 = Math.max(1, parseStockNumber(it.convUnit2) || 1);
+        const kRaw = evalSafeExpr(it.kartonFisik);
+        const tRaw = evalSafeExpr(it.tengahFisik);
+        const pRaw = evalSafeExpr(it.kecilFisik);
+
+        let totK = kRaw, totT = tRaw, totP = pRaw;
+        if (isWh01) {
+          const docs = getDocTotalsForPcode(it.pcode);
+          totK = kRaw - docs.masuk.karton + docs.keluar.karton;
+          totT = tRaw - docs.masuk.tengah + docs.keluar.tengah;
+          totP = pRaw - docs.masuk.kecil + docs.keluar.kecil;
+        }
+        const totalBks = (kRaw * c3) + (tRaw * c2) + pRaw;
+
+        return `<tr>
+          <td class="c-no">${idx + 1}</td>
+          <td class="c-code">${escapeHtml(it.pcode || "")}</td>
+          <td class="c-name">${escapeHtml(it.pcodename || "")}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(c3))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(kRaw))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(tRaw))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(pRaw))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(totK))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(totT))}</td>
+          <td class="c-num">${escapeHtml(formatDotNumber(totP))}</td>
+          <td class="c-num bold">${escapeHtml(formatDotNumber(totalBks))}</td>
+        </tr>`;
+      }).join("");
+
+      const printHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>KKSO - ${escapeHtml(branch)} - ${escapeHtml(wh)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 7mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 8.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .hdr-wrap { width: 100%; margin-bottom: 8px; padding: 2px 0; }
+    .hdr-table { width: 100%; border-collapse: collapse; border: none; }
+    .hdr-table td { border: none; padding: 1.5px 4px; vertical-align: top; font-size: 9.5px; line-height: 1.3; }
+    .hdr-left { width: 52%; font-weight: 800; }
+    .hdr-right { width: 48%; font-weight: 800; padding-left: 16px !important; }
+    .hdr-logo-cell { width: 120px; text-align: right; vertical-align: middle !important; padding: 0 !important; }
+    .kkso-logo { width: 104px; height: 104px; object-fit: contain; display: inline-block; }
+    .company-title { font-size: 13px; font-weight: 900; margin-bottom: 2px; }
+    .doc-title { font-size: 9.5px; font-weight: 800; }
+    table.kkso { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    table.kkso th, table.kkso td { border: 1px solid #111827; padding: 2.5px 4px; vertical-align: middle; word-wrap: break-word; }
+    thead th { background: #f3f4f6; font-weight: 800; text-align: center; font-size: 7.5px; }
+    .c-no { width: 28px; text-align: center; }
+    .c-code { width: 66px; text-align: center; font-family: monospace; }
+    .c-name { text-align: left; }
+    .c-num { width: 54px; text-align: right; font-variant-numeric: tabular-nums; }
+    .bold { font-weight: 700; }
+    .foot-note { margin-top: 5px; display: flex; justify-content: space-between; font-size: 7.5px; font-weight: 700; }
+    .sign-section { margin-top: 10px; page-break-inside: avoid; }
+    .sign-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .sign-table th, .sign-table td { border: 1px solid #111827; text-align: center; font-size: 7.5px; padding: 4px 3px; vertical-align: top; }
+    .sign-table th { background: #f3f4f6; font-weight: 800; }
+    .sign-space { height: 52px; }
+    .sign-names-row td { border-top: none; font-weight: 800; font-size: 7.5px; padding: 4px 2px; vertical-align: bottom; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="hdr-wrap">
+    <table class="hdr-table">
+      <tr>
+        <td class="hdr-left company-title">PT. CIPTA NIAGA SEMESTA</td>
+        <td class="hdr-right"></td>
+        <td rowspan="6" class="hdr-logo-cell"><img src="${escapeAttr(logoSrc)}" alt="LOGO ELITE TEAM" class="kkso-logo" onerror="this.onerror=null;this.src='${escapeAttr(fallbackSvgDataUrl)}';" /></td>
+      </tr>
+      <tr>
+        <td class="hdr-left">BRANCH / SUB BRANCH :</td>
+        <td class="hdr-right">${escapeHtml(branch)}</td>
+      </tr>
+      <tr>
+        <td class="hdr-left">WAREHOUSE</td>
+        <td class="hdr-right">: ${escapeHtml(wh)}</td>
+      </tr>
+      <tr>
+        <td class="hdr-left doc-title">KERTAS KERJA STOCK OPNAME BARANG ( KKSO )</td>
+        <td class="hdr-right"></td>
+      </tr>
+      <tr>
+        <td class="hdr-left">CUT OFF PERHITUNGAN FISIK PER TANGGAL</td>
+        <td class="hdr-right">${escapeHtml(cutoff.dayName)},${escapeHtml(cutoff.dayNum)} ${escapeHtml(cutoff.monthName)} ${escapeHtml(cutoff.year)}</td>
+      </tr>
+      <tr>
+        <td class="hdr-left">TEAM</td>
+        <td class="hdr-right">: ${escapeHtml(cutoff.romanMonth)}</td>
+      </tr>
+    </table>
+  </div>
+  <table class="kkso">
+    <thead>
+      <tr>
+        <th rowspan="2" style="width:30px;">NO</th>
+        <th rowspan="2" style="width:68px;">KODE BARANG</th>
+        <th rowspan="2">NAMA BARANG</th>
+        <th rowspan="2" style="width:48px;">ISI / KRT</th>
+        <th colspan="3">HASIL PERHITUNGAN FISIK</th>
+        <th colspan="3">TOTAL</th>
+        <th rowspan="2" style="width:68px;">TOTAL DLM BKS</th>
+      </tr>
+      <tr>
+        <th style="width:52px;">KARTON</th>
+        <th style="width:48px;">RCG</th>
+        <th style="width:48px;">BKS</th>
+        <th style="width:52px;">KARTON</th>
+        <th style="width:48px;">RCG</th>
+        <th style="width:48px;">BKS</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <div class="foot-note">
+    <span>${escapeHtml(branch)} - ${escapeHtml(wh)}</span>
+    <span>* CORET YANG TIDAK PERLU</span>
+  </div>
+  <div class="sign-section">
+    <table class="sign-table">
+      <thead>
+        <tr>
+          <th colspan="2">PELAKSANA STOCK OPNAME</th>
+          <th colspan="4">SAKSI</th>
+          <th colspan="3">MENGETAHUI,</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="2"><div class="sign-space"></div></td>
+          <td colspan="4"><div class="sign-space"></div></td>
+          <td colspan="3"><div class="sign-space"></div></td>
+        </tr>
+        <tr class="sign-names-row">
+          <td>CHECKER</td>
+          <td>KEPALA GUDANG</td>
+          <td>SPV LOG</td>
+          <td>SPV FA</td>
+          <td>AOS</td>
+          <td>TTS</td>
+          <td>BOM</td>
+          <td>ROM</td>
+          <td>TTM</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 350); };</scr` + `ipt>
+</body>
+</html>`;
+
+      const win = window.open("", "_blank");
+      if (!win) return showToast("Popup diblokir browser. Izinkan popup untuk mencetak PDF KKSO.", true);
+      win.document.open();
+      win.document.write(printHtml);
+      win.document.close();
+      showToast("Jendela cetak PDF KKSO dibuka.");
+    }
+
     // AGING EXPORT
     function openAgingSummaryModal() {
       if (!isWh01Active()) return showToast("Hanya WH01", true);
@@ -1364,7 +1574,7 @@
       } catch (err) { showToast("Gagal export LSO: " + (err?.message || err), true); }
     }
 
-    // HISTORIS (DIPERBAIKI)
+    // HISTORIS
     async function openHistoryModal(type) {
       if (!hasPrivilegedAccess()) return showToast("Akses ditolak", true);
       state.historyType = type;
