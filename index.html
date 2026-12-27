@@ -347,29 +347,29 @@
   <div id="downloadMenuModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-        <div><h3 class="text-sm font-extrabold">Download Data</h3><p class="text-[11px] text-slate-300">Pilih data yang ingin didownload</p></div>
+        <div><h3 class="text-sm font-extrabold">DOWNLOAD DATA</h3><p class="text-[11px] text-slate-300">PILIH DATA YANG INGIN DIDOWNLOAD</p></div>
         <button type="button" onclick="closeDownloadMenuModal()" class="text-white font-bold">✕</button>
       </div>
       <div class="p-3 space-y-2 text-xs">
         <button type="button" onclick="closeDownloadMenuModal(); exportAgingXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-amber-200 hover:bg-amber-50">
           <div id="dlAgingIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-amber-900">Download Aging Stock</div><div class="text-slate-500">Export data aging stock hari ini (.xls)</div></div>
+          <div><div class="font-extrabold text-amber-900">DOWNLOAD AGING STOCK</div><div class="text-slate-500">EXPORT DATA AGING STOCK HARI INI (.XLS)</div></div>
         </button>
         <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('KELUAR');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-emerald-200 hover:bg-emerald-50">
           <div id="dlKeluarIcon" class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-emerald-900">Download Dokumen Keluar</div><div class="text-slate-500">Export dokumen keluar hari ini (.txt)</div></div>
+          <div><div class="font-extrabold text-emerald-900">DOWNLOAD DOKUMEN KELUAR</div><div class="text-slate-500">EXPORT DOKUMEN KELUAR HARI INI (.TXT)</div></div>
         </button>
         <button type="button" onclick="closeDownloadMenuModal(); exportDocTxt('MASUK');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-blue-200 hover:bg-blue-50">
           <div id="dlMasukIcon" class="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-blue-900">Download Dokumen Masuk</div><div class="text-slate-500">Export dokumen masuk hari ini (.txt)</div></div>
+          <div><div class="font-extrabold text-blue-900">DOWNLOAD DOKUMEN MASUK</div><div class="text-slate-500">EXPORT DOKUMEN MASUK HARI INI (.TXT)</div></div>
         </button>
         <button type="button" id="btnDownloadHasilOpname" onclick="closeDownloadMenuModal(); exportHasilTxt();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-red-200 hover:bg-red-50">
           <div id="dlHasilIcon" class="w-9 h-9 rounded-lg bg-red-100 text-red-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-red-900">Download Hasil Opname</div><div class="text-slate-500">Export hasil hitung fisik opname (.txt)</div></div>
+          <div><div class="font-extrabold text-red-900">DOWNLOAD HASIL OPNAME</div><div class="text-slate-500">EXPORT HASIL HITUNG FISIK OPNAME (.TXT)</div></div>
         </button>
         <button type="button" id="btnDownloadGabungan" onclick="closeDownloadMenuModal(); exportGabunganXls();" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border border-slate-300 hover:bg-slate-50">
           <div id="dlGabunganIcon" class="w-9 h-9 rounded-lg bg-slate-200 text-slate-900 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-slate-900">Download Gabungan</div><div class="text-slate-500">Rekap hari ini: LSO + Hasil Opname + Dok. Masuk + Dok. Keluar + Aging Stock (.xls)</div></div>
+          <div><div class="font-extrabold text-slate-900">DOWNLOAD LSO</div><div class="text-slate-500">REKAP HARI INI: LSO + HASIL OPNAME + DOK. MASUK + DOK. KELUAR + AGING STOCK (.XLS)</div></div>
         </button>
       </div>
     </div>
@@ -379,25 +379,25 @@
   <div id="historyPickerModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
     <div class="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden">
       <div class="bg-amber-700 text-white px-4 py-3 flex items-center justify-between">
-        <div><h3 class="text-sm font-extrabold">Pilih Historis</h3><p class="text-[11px] text-amber-100">Pilih data historis yang ingin dilihat</p></div>
+        <div><h3 class="text-sm font-extrabold">PILIH HISTORIS</h3><p class="text-[11px] text-amber-100">PILIH DATA HISTORIS YANG INGIN DILIHAT</p></div>
         <button type="button" onclick="closeHistoryPickerModal()" class="text-white font-bold">✕</button>
       </div>
       <div class="p-3 space-y-2 text-xs">
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('OPNAME');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-slate-50">
           <div id="histOpnameIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold">Historis Opname</div><div class="text-slate-500">Riwayat hasil input hitung fisik</div></div>
+          <div><div class="font-extrabold">HISTORIS OPNAME</div><div class="text-slate-500">RIWAYAT HASIL INPUT HITUNG FISIK</div></div>
         </button>
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('MASUK');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-blue-50">
           <div id="histMasukIcon" class="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-blue-900">Historis Dokumen Masuk</div><div class="text-slate-500">Riwayat dokumen masuk (WH01)</div></div>
+          <div><div class="font-extrabold text-blue-900">HISTORIS DOKUMEN MASUK</div><div class="text-slate-500">RIWAYAT DOKUMEN MASUK (WH01)</div></div>
         </button>
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('KELUAR');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-emerald-50">
           <div id="histKeluarIcon" class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-emerald-900">Historis Dokumen Keluar</div><div class="text-slate-500">Riwayat dokumen keluar (WH01)</div></div>
+          <div><div class="font-extrabold text-emerald-900">HISTORIS DOKUMEN KELUAR</div><div class="text-slate-500">RIWAYAT DOKUMEN KELUAR (WH01)</div></div>
         </button>
         <button type="button" onclick="closeHistoryPickerModal(); openHistoryModal('AGING');" class="w-full flex items-center gap-3 text-left p-3 rounded-lg border hover:bg-amber-50">
           <div id="histAgingIcon" class="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"></div>
-          <div><div class="font-extrabold text-amber-900">Historis Aging Stock</div><div class="text-slate-500">Riwayat input aging stock &amp; export XLS</div></div>
+          <div><div class="font-extrabold text-amber-900">HISTORIS AGING STOCK</div><div class="text-slate-500">RIWAYAT INPUT AGING STOCK &amp; EXPORT XLS</div></div>
         </button>
       </div>
     </div>
@@ -468,17 +468,17 @@
   <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-3">
     <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-        <h3 id="historyModalTitle" class="text-sm font-extrabold">Historis</h3>
+        <h3 id="historyModalTitle" class="text-sm font-extrabold">HISTORIS</h3>
         <button type="button" onclick="closeHistoryModal()">✕</button>
       </div>
       <div class="p-3 border-b flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
           <select id="historyDateSelect" onchange="renderHistoryView()" class="px-2.5 py-1.5 rounded border bg-white">
-            <option value="">-- Semua Tanggal --</option>
+            <option value="">-- SEMUA TANGGAL --</option>
           </select>
           <span id="historySummary" class="text-slate-500 font-semibold"></span>
         </div>
-        <button type="button" id="btnExportHistory" onclick="exportHistoryXls()" class="hidden px-3 py-1.5 rounded bg-[#12a150] text-white font-bold">Export XLS</button>
+        <button type="button" id="btnExportHistory" onclick="exportHistoryXls()" class="hidden px-3 py-1.5 rounded bg-[#12a150] text-white font-bold">EXPORT XLS</button>
       </div>
       <div class="overflow-auto flex-1">
         <table class="w-full text-left text-xs tabular-nums">
@@ -568,7 +568,7 @@
   <div id="toast" class="hidden fixed bottom-20 right-4 z-50 px-4 py-2 rounded bg-slate-900 text-white text-xs font-bold shadow"></div>
 
   <script>
-    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzOYcJr3KrAqDUEIMcbI9CxsZE_OSGlS0jIeHjgZkgC--hnLZQ5DPWU3gbvTZQaIOz6Gg/exec";
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwGlP2FRtMTczQ4GQEW8d59zzdXi2KTljqVWSe8o5BrWUw4XS2jugY4irb8RmjUFTHZtQ/exec";
     const CUSTOM_LOGO_URL = "https://drive.google.com/thumbnail?id=1B_uekHtcGeO8JsXDqpzk7fu8MsplHt55&sz=w400";
     const SERVER_STORAGE_KEY = "TOOLS_OPNAME_API_URL_V1";
     const PRIVILEGED_ROLES = new Set(["BOM", "AOM", "AOS", "KEPALA GUDANG"]);
@@ -1280,7 +1280,7 @@
       downloadBlob(buildAgingXlsXml(state.agingRows), `AGING_STOCK_${state.branchName || "CABANG"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
     }
 
-    // DOWNLOAD GABUNGAN
+    // DOWNLOAD LSO
     function xmlEsc(v) {
       return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
     }
@@ -1360,8 +1360,8 @@
   <Worksheet ss:Name="AGING STOCK"><Table>${agingHdr}${agingXmlRows}</Table></Worksheet>
 </Workbook>`;
         downloadBlob(xmlDoc, `GABUNGAN_OPNAME_${state.gd || "GD"}_${todayStr()}.xls`, "application/vnd.ms-excel;charset=utf-8");
-        showToast("Download Gabungan (.xls) berhasil");
-      } catch (err) { showToast("Gagal export gabungan: " + (err?.message || err), true); }
+        showToast("DOWNLOAD LSO (.XLS) BERHASIL");
+      } catch (err) { showToast("Gagal export LSO: " + (err?.message || err), true); }
     }
 
     // HISTORIS (DIPERBAIKI)
@@ -1369,14 +1369,14 @@
       if (!hasPrivilegedAccess()) return showToast("Akses ditolak", true);
       state.historyType = type;
       const titles = {
-        OPNAME: "Historis Opname",
-        MASUK: "Historis Dokumen Masuk",
-        KELUAR: "Historis Dokumen Keluar",
-        AGING: "Historis Aging Stock"
+        OPNAME: "HISTORIS OPNAME",
+        MASUK: "HISTORIS DOKUMEN MASUK",
+        KELUAR: "HISTORIS DOKUMEN KELUAR",
+        AGING: "HISTORIS AGING STOCK"
       };
-      document.getElementById("historyModalTitle").textContent = titles[type] || `Historis ${type}`;
+      document.getElementById("historyModalTitle").textContent = titles[type] || `HISTORIS ${type}`;
       document.getElementById("btnExportHistory").classList.toggle("hidden", !canDownloadData());
-      document.getElementById("historyDateSelect").innerHTML = `<option value="">-- Semua Tanggal --</option>`;
+      document.getElementById("historyDateSelect").innerHTML = `<option value="">-- SEMUA TANGGAL --</option>`;
       document.getElementById("historySummary").textContent = "Memuat...";
       document.getElementById("historyThead").innerHTML = "";
       document.getElementById("historyTableBody").innerHTML = `<tr><td class="px-3 py-8 text-center text-slate-400">Memuat data historis...</td></tr>`;
@@ -1403,7 +1403,7 @@
         ).sort().reverse();
 
         document.getElementById("historyDateSelect").innerHTML =
-          `<option value="">-- Semua Tanggal --</option>` +
+          `<option value="">-- SEMUA TANGGAL --</option>` +
           dates.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join("");
 
         renderHistoryView();
