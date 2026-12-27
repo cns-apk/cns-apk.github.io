@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HITUNG FISIK - PT. CIPTA NIAGA SEMESTA</title>
+  <title>TOOLS OPNAME - ELITE TEAM</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -18,7 +18,7 @@
   <section id="loginScreen" class="min-h-screen flex items-center justify-center p-3 sm:p-4">
     <div class="w-full max-w-md bg-white rounded-lg shadow border border-slate-200 overflow-hidden">
       <div class="bg-[#e52b27] text-white px-4 sm:px-5 py-3.5 flex items-center gap-3">
-        <div id="loginLogoWrap" class="w-11 h-11 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center"></div>
+        <div id="loginLogoWrap" class="w-11 h-11 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden"></div>
         <div class="min-w-0">
           <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-red-100">PT CIPTA NIAGA SEMESTA</div>
           <h1 class="text-base font-extrabold leading-tight">TOOLS OPNAME</h1>
@@ -317,7 +317,7 @@
   <aside id="drawerPanel" class="hidden fixed top-0 left-0 bottom-0 z-50 w-[300px] max-w-[85vw] bg-white shadow-2xl flex flex-col">
     <div class="bg-[#e52b27] text-white px-4 py-4 flex items-start justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div id="drawerLogoWrap" class="w-10 h-10 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center"></div>
+        <div id="drawerLogoWrap" class="w-10 h-10 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center overflow-hidden"></div>
         <div class="min-w-0">
           <div class="text-sm font-black uppercase">TOOLS OPNAME</div>
           <div class="text-[11px] text-red-100 truncate">PT. CIPTA NIAGA SEMESTA</div>
@@ -483,13 +483,16 @@
 
   <!-- MODAL UPDATE BARCODE -->
   <div id="barcodeModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2.5 sm:p-3">
-    <div class="bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 space-y-3 text-xs">
-      <div class="flex items-center justify-between border-b pb-2"><h3 class="font-extrabold text-sm">UPDATE BARCODE</h3><button type="button" onclick="closeBarcodeModal()" class="font-bold">✕</button></div>
-      <div id="bcScannerBox" class="hidden rounded overflow-hidden border bg-black">
+    <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b pb-2 shrink-0">
+        <h3 class="font-extrabold text-sm">UPDATE BARCODE</h3>
+        <button type="button" onclick="closeBarcodeModal()" class="font-bold">✕</button>
+      </div>
+      <div id="bcScannerBox" class="hidden rounded overflow-hidden border bg-black shrink-0">
         <video id="bcScannerVideo" class="w-full h-44 object-cover bg-black" playsinline webkit-playsinline muted autoplay></video>
         <div class="flex justify-between px-3 py-1.5 bg-slate-900 text-white text-[11px]"><span id="bcScannerStatus">Arahkan kamera...</span><button type="button" onclick="stopBarcodeScanner()" class="text-red-300 font-bold">Tutup</button></div>
       </div>
-      <div class="space-y-2">
+      <div class="space-y-2 shrink-0">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input id="bcPcode" list="pcodeOptions" type="text" required oninput="onBcPcodeInput()" placeholder="PCODE" class="px-2.5 py-2 border rounded bg-white font-mono" />
           <input id="bcPcodename" type="text" readonly placeholder="Nama Barang" class="sm:col-span-2 px-2.5 py-2 border rounded bg-slate-50 text-slate-700" />
@@ -498,16 +501,44 @@
         <select id="bcUnitType" class="w-full px-2.5 py-2 border rounded bg-slate-50 font-semibold">
           <option value="karton">BARCODE KARTON</option>
           <option value="tengah">BARCODE TENGAH</option>
-          <option value="pcs">BARCODE PCS</option>
+          <option value="pcs">BARCODE KECIL</option>
         </select>
         <div class="flex gap-2">
           <input id="bcCode" type="text" placeholder="Scan atau ketik Kode Barcode" class="flex-1 px-2.5 py-2 border rounded font-mono" />
           <button type="button" id="btnBcScan" onclick="toggleBarcodeScanner()" class="px-3 py-2 rounded bg-[#e52b27] text-white font-bold">Scan</button>
           <label class="px-3 py-2 rounded bg-slate-800 text-white font-bold cursor-pointer">File<input type="file" accept="image/*" class="hidden" onchange="scanFromPhotoFile(event,'bc')" /></label>
         </div>
-        <div class="flex justify-end"><button type="button" onclick="saveBarcodeMaster()" class="px-4 py-2 rounded bg-slate-900 text-white font-bold">Simpan</button></div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="resetBarcodeForm()" class="px-3 py-2 rounded border font-bold text-slate-600">Reset</button>
+          <button type="button" onclick="saveBarcodeMaster()" class="px-4 py-2 rounded bg-slate-900 text-white font-bold">Simpan</button>
+        </div>
       </div>
-      <div id="barcodeList" class="max-h-44 overflow-y-auto divide-y border rounded"></div>
+
+      <!-- SEARCH BARCODE YANG SUDAH ADA -->
+      <div class="flex items-center gap-2 pt-2 border-t shrink-0">
+        <div class="relative flex-1">
+          <input id="bcSearchInput" type="text" placeholder="Cari PCODE, nama barang, atau kode barcode..." oninput="renderBarcodeModalList()" class="w-full pl-8 pr-3 py-1.5 border rounded bg-slate-50 focus:bg-white focus:outline-none focus:border-[#e52b27] text-xs" />
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+        </div>
+        <button type="button" onclick="renderBarcodeModalList()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold shrink-0">Cari</button>
+      </div>
+
+      <!-- TABEL DAFTAR BARCODE -->
+      <div class="flex-1 min-h-[160px] max-h-64 overflow-auto border rounded-lg">
+        <table class="w-full text-left text-[11px] tabular-nums">
+          <thead class="bg-slate-100 border-b sticky top-0 text-slate-700">
+            <tr>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">PCODE</th>
+              <th class="px-2.5 py-2 font-extrabold min-w-[140px]">PCODENAME</th>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">KARTON</th>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">TENGAH</th>
+              <th class="px-2.5 py-2 font-extrabold whitespace-nowrap">KECIL</th>
+              <th class="px-2.5 py-2 font-extrabold text-center whitespace-nowrap">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="barcodeList" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -530,7 +561,7 @@
 
   <script>
     const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyDCNW708vYlDRgwg0ueCwYThEFA-RtREfhGGrjKDIS3pKl3qajRXo9ZsDlLLGFOB_nmQ/exec";
-    const CUSTOM_LOGO_URL = ""; // Opsional: isi dengan URL atau Base64 gambar logo jika ingin mengganti SVG bawaan
+    const CUSTOM_LOGO_URL = "LOGO.webp"; // Menggunakan LOGO.webp sesuai code gs
     const SERVER_STORAGE_KEY = "TOOLS_OPNAME_API_URL_V1";
     const PRIVILEGED_ROLES = new Set(["BOM", "AOM", "AOS", "KEPALA GUDANG"]);
     const RESTRICTED_OPERATOR_ROLES = new Set(["HELPER GUDANG", "CHECKER GUDANG"]);
@@ -542,16 +573,8 @@
       try { return (localStorage.getItem(SERVER_STORAGE_KEY) || DEFAULT_API_URL).trim(); } catch (_) { return DEFAULT_API_URL; }
     }
 
-    function renderEliteLogoSvg(containerId) {
-      const el = document.getElementById(containerId);
-      if (!el) return;
-
-      if (CUSTOM_LOGO_URL) {
-        el.innerHTML = `<img src="${CUSTOM_LOGO_URL}" alt="Logo" class="w-full h-full object-contain rounded-full" />`;
-        return;
-      }
-
-      el.innerHTML = `<svg viewBox="0 0 200 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+    function renderFallbackLogoSvg(containerId) {
+      return `<svg viewBox="0 0 200 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <path id="eliteArc-${containerId}" d="M 32,102 A 68,68 0 0,0 168,102" fill="none" />
           <polygon id="starShape-${containerId}" points="0,-7.5 2.2,-2.3 7.8,-2.3 3.3,1.1 5,6.4 0,3.2 -5,6.4 -3.3,1.1 -7.8,-2.3 -2.2,-2.3" />
@@ -581,6 +604,24 @@
           <textPath href="#eliteArc-${containerId}" startOffset="50%" text-anchor="middle">Excellent, Leadership, Integrity, Teamwork, Entrepreneurship</textPath>
         </text>
       </svg>`;
+    }
+
+    function renderEliteLogoSvg(containerId) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+
+      if (CUSTOM_LOGO_URL) {
+        const img = document.createElement("img");
+        img.src = CUSTOM_LOGO_URL;
+        img.alt = "LOGO ELITE TEAM";
+        img.className = "w-full h-full object-contain rounded-full";
+        img.onerror = () => { el.innerHTML = renderFallbackLogoSvg(containerId); };
+        el.innerHTML = "";
+        el.appendChild(img);
+        return;
+      }
+
+      el.innerHTML = renderFallbackLogoSvg(containerId);
     }
 
     function iconSvg(name, cls = "w-4 h-4 shrink-0") {
@@ -754,11 +795,13 @@
         fisikPcs = fisikPcs - (docs.masuk.karton * c3 + docs.masuk.tengah * c2 + docs.masuk.kecil) + (docs.keluar.karton * c3 + docs.keluar.tengah * c2 + docs.keluar.kecil);
       }
       const stockPcs = parseStockNumber(item.stock);
-      let selCar = (fisikPcs - stockPcs) / c3;
-      if (Math.abs(selCar) < 0.0001) selCar = 0;
-      if (selCar === 0) return { label: "0", raw: "0", kind: "zero", fisikPcs, stockPcs };
-      const txt = `${selCar > 0 ? "+" : ""}${formatDotNumber(selCar)} CAR`;
-      return { label: txt, raw: txt, kind: selCar < 0 ? "minus" : "plus", fisikPcs, stockPcs };
+      let diffPcs = fisikPcs - stockPcs;
+      if (Math.abs(diffPcs) < 0.0001) diffPcs = 0;
+      if (diffPcs === 0) return { label: "0 / 0 / 0", raw: "0 / 0 / 0", kind: "zero", fisikPcs, stockPcs };
+      const ktp = convertPcsToKtp(diffPcs, c3, c2);
+      const signPrefix = diffPcs > 0 ? "+" : "";
+      const txt = `${signPrefix}${formatDotNumber(ktp.karton)} / ${formatDotNumber(Math.abs(ktp.tengah))} / ${formatDotNumber(Math.abs(ktp.kecil))}`;
+      return { label: txt, raw: txt, kind: diffPcs < 0 ? "minus" : "plus", fisikPcs, stockPcs };
     }
     function hasAnyFisikInput(item) { return [item.kartonFisik, item.tengahFisik, item.kecilFisik].some(v => String(v ?? "").trim() !== ""); }
     function normalizeDivLabel(raw) { const s = String(raw || "").trim().toUpperCase().replace(/^TIM\s+/i, "").trim(); return s || "TIDAK ADA DIVISI"; }
@@ -1006,7 +1049,7 @@
             <div class="mt-1.5 text-[10px] font-mono bg-slate-100 text-slate-700 inline-block px-2 py-0.5 rounded border border-slate-200/80">Fisik : ${k} / ${t} / ${p}</div>
           </div>
           <div class="flex flex-col items-end gap-2 shrink-0 pt-0.5">
-            <span class="text-[11px] font-bold tabular-nums ${allowPriv ? cls : "text-slate-400"}">${allowPriv ? escapeHtml(sel.label) : "-"}</span>
+            <span class="text-[11px] font-bold font-mono tabular-nums ${allowPriv ? cls : "text-slate-400"}">${allowPriv ? escapeHtml(sel.label) : "-"}</span>
             <button type="button" onclick="event.stopPropagation();openEditView('${escapeAttr(it.pcode)}')" title="Edit" class="p-1 rounded text-slate-600 hover:text-[#e52b27] hover:bg-red-50">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
             </button>
@@ -1169,7 +1212,7 @@
       downloadBlob(lines.join("\n") + "\n", `HASIL OPNAME - ${gd}.txt`, "text/plain;charset=utf-8");
     }
 
-    // AGING EXPORT (FORMAT PERSIS TEMPLATE_UPLOAD AGING STOK: Sheet1 | Pcode | Periode | Tahun | (kosong))
+    // AGING EXPORT
     function openAgingSummaryModal() {
       if (!isWh01Active()) return showToast("Hanya WH01", true);
       document.getElementById("agingSummaryCount").textContent = `${state.agingRows.length} baris hari ini`;
@@ -1350,7 +1393,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    // BARCODE & MULTI-PCODE SCAN (KONSEP PCODE SAMA DENGAN DOKUMEN MASUK/KELUAR)
+    // BARCODE & MULTI-PCODE SCAN
     function populatePcodeDatalist() {
       const stockItems = state.items.filter(i => parseStockNumber(i.stock) > 0);
       document.getElementById("pcodeOptions").innerHTML = stockItems.map(i => `<option value="${escapeHtml(i.pcode)}">${escapeHtml(i.pcodename)}</option>`).join("");
@@ -1360,16 +1403,96 @@
       const f = state.items.find(i => i.pcode.toLowerCase() === val);
       document.getElementById("bcPcodename").value = f ? f.pcodename : "";
     }
+    function resetBarcodeForm() {
+      document.getElementById("bcPcode").value = "";
+      document.getElementById("bcPcodename").value = "";
+      document.getElementById("bcUnitType").value = "karton";
+      document.getElementById("bcCode").value = "";
+    }
     function openBarcodeModal(preset = "") {
       populatePcodeDatalist();
       document.getElementById("bcPcode").value = preset;
+      const searchEl = document.getElementById("bcSearchInput");
+      if (searchEl) searchEl.value = "";
       onBcPcodeInput();
       renderBarcodeModalList();
       document.getElementById("barcodeModal").classList.remove("hidden");
     }
     function closeBarcodeModal() { stopBarcodeScanner(); document.getElementById("barcodeModal").classList.add("hidden"); }
+    function editBarcodeRow(pcode) {
+      const r = state.barcodeRows.find(x => String(x.pcode || "").toUpperCase() === String(pcode || "").toUpperCase());
+      if (!r) return;
+      document.getElementById("bcPcode").value = r.pcode || "";
+      document.getElementById("bcPcodename").value = r.pcodename || "";
+      if (!r.pcodename) onBcPcodeInput();
+      if (r.barcodeKarton) {
+        document.getElementById("bcUnitType").value = "karton";
+        document.getElementById("bcCode").value = r.barcodeKarton;
+      } else if (r.barcodeTengah) {
+        document.getElementById("bcUnitType").value = "tengah";
+        document.getElementById("bcCode").value = r.barcodeTengah;
+      } else if (r.barcodePcs) {
+        document.getElementById("bcUnitType").value = "pcs";
+        document.getElementById("bcCode").value = r.barcodePcs;
+      } else {
+        document.getElementById("bcUnitType").value = "karton";
+        document.getElementById("bcCode").value = "";
+      }
+      document.getElementById("bcCode").focus();
+      showToast(`Mode edit barcode: ${r.pcode}`);
+    }
+    async function deleteBarcodeRow(pcode) {
+      if (!confirm(`Hapus barcode untuk PCODE ${pcode}?`)) return;
+      const up = String(pcode || "").trim().toUpperCase();
+      state.barcodeRows = state.barcodeRows.filter(r => String(r.pcode || "").trim().toUpperCase() !== up);
+      document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
+      renderBarcodeModalList();
+      try {
+        const res = await callApi("delete_barcode", { pcode: up });
+        if (res?.status === "ok") {
+          if (res.map) state.barcodeMap = res.map;
+          if (Array.isArray(res.rows)) state.barcodeRows = res.rows;
+          document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
+          renderBarcodeModalList();
+          showToast(`Barcode ${up} dihapus`);
+        } else {
+          showToast(`Barcode ${up} dihapus dari tampilan`);
+        }
+      } catch (_) {
+        showToast(`Barcode ${up} dihapus dari tampilan`);
+      }
+    }
     function renderBarcodeModalList() {
-      document.getElementById("barcodeList").innerHTML = state.barcodeRows.slice(0, 80).map(r => `<div class="p-2 flex justify-between"><div><b>${escapeHtml(r.pcode)}</b> ${escapeHtml(r.pcodename||"")}</div><button type="button" onclick="document.getElementById('bcPcode').value='${escapeAttr(r.pcode)}';onBcPcodeInput();" class="text-[#e52b27] font-bold">Pilih</button></div>`).join("");
+      const q = (document.getElementById("bcSearchInput")?.value || "").trim().toLowerCase();
+      const filtered = q
+        ? state.barcodeRows.filter(r =>
+            String(r.pcode || "").toLowerCase().includes(q) ||
+            String(r.pcodename || "").toLowerCase().includes(q) ||
+            String(r.barcodeKarton || "").toLowerCase().includes(q) ||
+            String(r.barcodeTengah || "").toLowerCase().includes(q) ||
+            String(r.barcodePcs || "").toLowerCase().includes(q)
+          )
+        : state.barcodeRows;
+      const tbody = document.getElementById("barcodeList");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Tidak ada data barcode ditemukan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.slice(0, 120).map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-2.5 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.pcode)}</td>
+          <td class="px-2.5 py-2 text-slate-700">${escapeHtml(r.pcodename || "-")}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodeKarton || "-")}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodeTengah || "-")}</td>
+          <td class="px-2.5 py-2 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(r.barcodePcs || "-")}</td>
+          <td class="px-2.5 py-2 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="editBarcodeRow('${escapeAttr(r.pcode)}')" class="px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">Edit</button>
+              <button type="button" onclick="deleteBarcodeRow('${escapeAttr(r.pcode)}')" class="px-2 py-1 rounded bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 font-bold">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
     }
     async function saveBarcodeMaster() {
       const pcode = document.getElementById("bcPcode").value.trim().toUpperCase();
@@ -1378,7 +1501,16 @@
       const item = state.items.find(i => i.pcode.toUpperCase() === pcode);
       if (!pcode || !barcode) return showToast("Pilih PCODE & Barcode", true);
       const res = await callApi("update_barcode", { pcode, pcodename: item?.pcodename || document.getElementById("bcPcodename").value.trim() || "", unitType, barcode });
-      if (res?.status === "ok") { state.barcodeMap = res.map || {}; state.barcodeRows = res.rows || []; document.getElementById("bcCode").value = ""; renderBarcodeModalList(); showToast("Barcode tersimpan"); }
+      if (res?.status === "ok") {
+        state.barcodeMap = res.map || {};
+        state.barcodeRows = res.rows || [];
+        document.getElementById("barcodeCountBadge").textContent = `${state.barcodeRows.length} barcode`;
+        document.getElementById("bcCode").value = "";
+        renderBarcodeModalList();
+        showToast("Barcode tersimpan");
+      } else {
+        showToast(res?.message || "Gagal menyimpan barcode", true);
+      }
     }
 
     function toggleMainScanner() { camSession.main.active ? stopMainScanner() : startCameraScan("main"); }
