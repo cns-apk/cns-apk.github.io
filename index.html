@@ -469,27 +469,44 @@
   </div>
 
   <!-- MODAL HISTORIS -->
-  <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-3">
-    <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
-      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-        <h3 id="historyModalTitle" class="text-sm font-extrabold">HISTORIS</h3>
-        <button type="button" onclick="closeHistoryModal()">✕</button>
-      </div>
-      <div class="p-3 border-b flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2">
-          <select id="historyDateSelect" onchange="renderHistoryView()" class="px-2.5 py-1.5 rounded border bg-white">
-            <option value="">-- SEMUA TANGGAL --</option>
-          </select>
-          <span id="historySummary" class="text-slate-500 font-semibold"></span>
+  <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-2 sm:p-3">
+    <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div id="historyModalHeader" class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="historyModalTitle" class="text-sm font-extrabold truncate">HISTORIS</h3>
+          <p id="historyModalSubtitle" class="text-[11px] text-white/85 truncate">Acuan tanggal input</p>
         </div>
-        <button type="button" id="btnExportHistory" onclick="exportHistoryXls()" class="hidden px-3 py-1.5 rounded bg-[#12a150] text-white font-bold">EXPORT XLS</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="refreshHistoryModal()" title="Refresh" class="p-1.5 rounded hover:bg-white/15">
+            <svg id="historyRefreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          </button>
+          <button type="button" onclick="closeHistoryModal()" class="p-1.5 rounded hover:bg-white/15 font-bold leading-none">✕</button>
+        </div>
       </div>
-      <div class="overflow-auto flex-1">
-        <table class="w-full text-left text-xs tabular-nums">
-          <thead id="historyThead" class="bg-slate-50 border-b sticky top-0"></thead>
-          <tbody id="historyTableBody" class="divide-y"></tbody>
-        </table>
+
+      <div class="p-3.5 space-y-3 bg-white border-b border-slate-200 text-xs">
+        <div class="relative border border-slate-300 rounded-lg px-3 pt-1.5 pb-2 bg-white">
+          <label for="historyDateSelect" class="block text-[10px] font-semibold text-slate-500 -mt-3 mb-0.5 bg-white px-1 w-fit">Filter Tanggal Input</label>
+          <select id="historyDateSelect" onchange="renderHistoryView()" class="w-full bg-transparent text-sm text-slate-800 focus:outline-none">
+            <option value="">Semua Tanggal Input</option>
+          </select>
+        </div>
+
+        <div class="relative flex items-center border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          <svg class="w-4 h-4 text-slate-400 mr-2.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+          <input id="historySearchInput" type="text" oninput="renderHistoryView()" placeholder="Cari PCODE, nama, no. dok, user..." class="w-full bg-transparent text-xs sm:text-sm text-slate-800 focus:outline-none" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <span id="historySummary" class="text-xs text-slate-600 font-semibold">0 baris</span>
+          <div id="historyExportActions" class="flex items-center gap-2">
+            <button type="button" id="btnExportHistoryTxt" onclick="exportHistoryTxt()" class="hidden px-4 py-2 rounded-full bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm">Export TXT</button>
+            <button type="button" id="btnExportHistory" onclick="exportHistoryXls()" class="hidden px-4 py-2 rounded-full bg-[#12a150] hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Export CSV</button>
+          </div>
+        </div>
       </div>
+
+      <div id="historyCardList" class="overflow-y-auto flex-1 p-3 space-y-2.5 bg-slate-50/70"></div>
     </div>
   </div>
 
@@ -1575,33 +1592,173 @@
     }
 
     // HISTORIS
+    function getHistoryUserLabel(r) {
+      return String(r?.user || r?.nama || r?.nik || "-").trim() || "-";
+    }
+    function getHistoryTimeLabel(r) {
+      const rawJam = String(r?.jam || "").trim();
+      if (rawJam) return rawJam;
+      const rawTgl = String(r?.tanggal || r?.tglInput || "").trim();
+      const m = rawTgl.match(/(\d{2}:\d{2}(?::\d{2})?)/);
+      return m ? m[1] : "";
+    }
+    function getHistoryDateTimeLabel(r) {
+      const d = normalizeDateOnly(r?.tanggal || r?.tglInput || r?.tglDokumen);
+      const t = getHistoryTimeLabel(r);
+      return [d, t].filter(Boolean).join(" ");
+    }
+
     async function openHistoryModal(type) {
       if (!hasPrivilegedAccess()) return showToast("Akses ditolak", true);
       state.historyType = type;
-      const titles = {
-        OPNAME: "HISTORIS OPNAME",
-        MASUK: "HISTORIS DOKUMEN MASUK",
-        KELUAR: "HISTORIS DOKUMEN KELUAR",
-        AGING: "HISTORIS AGING STOCK"
+
+      const metaMap = {
+        OPNAME: {
+          title: `Historis Opname (${state.gd || "WH01"})`,
+          headerCls: "bg-[#0f172a] text-white",
+          searchPh: "Cari PCODE, nama, selisih, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export CSV",
+          showTxt: true
+        },
+        MASUK: {
+          title: "Historis Dokumen Masuk",
+          headerCls: "bg-blue-700 text-white",
+          searchPh: "Cari PCODE, nama, no. dok, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export CSV",
+          showTxt: true
+        },
+        KELUAR: {
+          title: "Historis Dokumen Keluar",
+          headerCls: "bg-emerald-700 text-white",
+          searchPh: "Cari PCODE, nama, no. dok, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export CSV",
+          showTxt: true
+        },
+        AGING: {
+          title: "Historis Aging Stock",
+          headerCls: "bg-amber-700 text-white",
+          searchPh: "Cari PCODE, nama, periode, tahun, user...",
+          txtLabel: "Export TXT",
+          xlsLabel: "Export XLS",
+          showTxt: false
+        }
       };
-      document.getElementById("historyModalTitle").textContent = titles[type] || `HISTORIS ${type}`;
-      document.getElementById("btnExportHistory").classList.toggle("hidden", !canDownloadData());
-      document.getElementById("historyDateSelect").innerHTML = `<option value="">-- SEMUA TANGGAL --</option>`;
+
+      const meta = metaMap[type] || metaMap.OPNAME;
+      document.getElementById("historyModalHeader").className = `${meta.headerCls} px-4 py-3 flex items-center justify-between gap-2`;
+      document.getElementById("historyModalTitle").textContent = meta.title;
+      document.getElementById("historyModalSubtitle").textContent = `${state.branchName || "-"} • Acuan tanggal input`;
+      document.getElementById("historySearchInput").placeholder = meta.searchPh;
+      document.getElementById("historySearchInput").value = "";
+
+      const allowDl = canDownloadData();
+      const btnTxt = document.getElementById("btnExportHistoryTxt");
+      const btnXls = document.getElementById("btnExportHistory");
+      btnTxt.textContent = meta.txtLabel;
+      btnXls.textContent = meta.xlsLabel;
+      btnTxt.classList.toggle("hidden", !allowDl || !meta.showTxt);
+      btnXls.classList.toggle("hidden", !allowDl);
+
+      document.getElementById("historyDateSelect").innerHTML = `<option value="">Semua Tanggal Input</option>`;
       document.getElementById("historySummary").textContent = "Memuat...";
-      document.getElementById("historyThead").innerHTML = "";
-      document.getElementById("historyTableBody").innerHTML = `<tr><td class="px-3 py-8 text-center text-slate-400">Memuat data historis...</td></tr>`;
+      document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-slate-400">Memuat data historis...</div>`;
       document.getElementById("historyModal").classList.remove("hidden");
 
+      await loadHistoryData(type);
+    }
+
+    async function refreshHistoryModal() {
+      const icon = document.getElementById("historyRefreshIcon");
+      icon?.classList.add("animate-spin");
       try {
+        await loadHistoryData(state.historyType);
+        showToast("Historis diperbarui");
+      } finally {
+        icon?.classList.remove("animate-spin");
+      }
+    }
+
+    async function loadHistoryData(type) {
+      try {
+        const normalizeHistoryRecord = (r, kind) => {
+          const rec = r && typeof r === "object" ? { ...r } : {};
+          rec.tanggal = normalizeDateOnly(rec.tanggal || rec.tglInput || rec.date || rec.createdAt || rec.tglDokumen || "");
+          rec.jam = String(rec.jam || rec.waktu || rec.time || "").trim();
+          rec.user = String(rec.user || rec.nama || rec.nik || rec.createdBy || "-").trim() || "-";
+          rec.pcode = String(rec.pcode || rec.kodeBarang || rec.kode || "").trim().toUpperCase();
+          rec.pcodename = String(rec.pcodename || rec.namaBarang || rec.namaItem || "").trim().toUpperCase();
+          if (kind === "AGING") {
+            rec.periode = String(rec.periode ?? rec.bulan ?? rec.expPeriode ?? "").trim();
+            rec.tahun = String(rec.tahun ?? rec.expTahun ?? "").trim();
+            rec.qty = rec.qty ?? rec.jumlah ?? 0;
+          } else if (kind === "MASUK" || kind === "KELUAR") {
+            rec.tglDokumen = normalizeDateOnly(rec.tglDokumen || rec.tanggalDokumen || rec.tanggal || "");
+            rec.namaDokumen = String(rec.namaDokumen || rec.jenisDokumen || rec.dok || kind).trim().toUpperCase();
+            rec.noDokumen = String(rec.noDokumen || rec.noDok || rec.nomorDokumen || "").trim().toUpperCase();
+            rec.karton = parseStockNumber(rec.karton ?? rec.krt ?? 0);
+            rec.tengah = parseStockNumber(rec.tengah ?? rec.tgh ?? 0);
+            rec.kecil = parseStockNumber(rec.kecil ?? rec.pcs ?? 0);
+          }
+          return rec;
+        };
+
+        const extractRowsFromResponse = (res, kind) => {
+          if (!res || typeof res !== "object") return [];
+          const candidates = kind === "AGING"
+            ? [res.agingHistoryRows, res.agingRows, res.rows, res.data, res.items]
+            : kind === "MASUK"
+              ? [res.docHistoryMasukRows, res.docMasukRows, res.masukRows, res.rows, res.data]
+              : kind === "KELUAR"
+                ? [res.docHistoryKeluarRows, res.docKeluarRows, res.keluarRows, res.rows, res.data]
+                : [res.rows, res.opnameRows, res.data];
+          for (const arr of candidates) {
+            if (Array.isArray(arr) && arr.length) return arr.map(x => normalizeHistoryRecord(x, kind));
+          }
+          return [];
+        };
+
         if (type === "OPNAME") {
           const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd });
-          state.historyRows = Array.isArray(res?.rows) ? res.rows : [];
+          state.historyRows = extractRowsFromResponse(res, "OPNAME");
         } else if (type === "AGING") {
-          state.historyRows = Array.isArray(state.agingHistoryRows) ? state.agingHistoryRows : [];
+          let rows = (Array.isArray(state.agingHistoryRows) ? state.agingHistoryRows : []).map(x => normalizeHistoryRecord(x, "AGING"));
+          if (!rows.length) {
+            try {
+              const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd, type: "AGING" });
+              rows = extractRowsFromResponse(res, "AGING");
+            } catch (_) {}
+          }
+          if (!rows.length && Array.isArray(state.agingRows) && state.agingRows.length) {
+            rows = state.agingRows.map(x => normalizeHistoryRecord(x, "AGING"));
+          }
+          state.historyRows = rows;
         } else if (type === "MASUK") {
-          state.historyRows = Array.isArray(state.docHistoryMasukRows) ? state.docHistoryMasukRows : [];
+          let rows = (Array.isArray(state.docHistoryMasukRows) ? state.docHistoryMasukRows : []).map(x => normalizeHistoryRecord(x, "MASUK"));
+          if (!rows.length) {
+            try {
+              const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd, type: "MASUK" });
+              rows = extractRowsFromResponse(res, "MASUK");
+            } catch (_) {}
+          }
+          if (!rows.length && Array.isArray(state.docMasukRows) && state.docMasukRows.length) {
+            rows = state.docMasukRows.map(x => normalizeHistoryRecord(x, "MASUK"));
+          }
+          state.historyRows = rows;
         } else {
-          state.historyRows = Array.isArray(state.docHistoryKeluarRows) ? state.docHistoryKeluarRows : [];
+          let rows = (Array.isArray(state.docHistoryKeluarRows) ? state.docHistoryKeluarRows : []).map(x => normalizeHistoryRecord(x, "KELUAR"));
+          if (!rows.length) {
+            try {
+              const res = await callApi("read_history", { subdistNm: state.branchName, gd: state.gd, type: "KELUAR" });
+              rows = extractRowsFromResponse(res, "KELUAR");
+            } catch (_) {}
+          }
+          if (!rows.length && Array.isArray(state.docKeluarRows) && state.docKeluarRows.length) {
+            rows = state.docKeluarRows.map(x => normalizeHistoryRecord(x, "KELUAR"));
+          }
+          state.historyRows = rows;
         }
 
         const dates = Array.from(
@@ -1612,15 +1769,17 @@
           )
         ).sort().reverse();
 
+        const prevDate = document.getElementById("historyDateSelect").value;
         document.getElementById("historyDateSelect").innerHTML =
-          `<option value="">-- SEMUA TANGGAL --</option>` +
+          `<option value="">Semua Tanggal Input</option>` +
           dates.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join("");
+        if (prevDate && dates.includes(prevDate)) document.getElementById("historyDateSelect").value = prevDate;
 
         renderHistoryView();
       } catch (e) {
         state.historyRows = [];
         document.getElementById("historySummary").textContent = "0 baris";
-        document.getElementById("historyTableBody").innerHTML = `<tr><td class="px-3 py-8 text-center text-red-600 font-semibold">Gagal memuat historis: ${escapeHtml(e?.message || e)}</td></tr>`;
+        document.getElementById("historyCardList").innerHTML = `<div class="px-3 py-8 text-center text-xs text-red-600 font-semibold">Gagal memuat historis: ${escapeHtml(e?.message || e)}</div>`;
       }
     }
 
@@ -1630,33 +1789,109 @@
 
     function getFilteredHistoryRows() {
       const df = document.getElementById("historyDateSelect").value;
-      return df
-        ? state.historyRows.filter(r => normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen) === df)
-        : state.historyRows;
+      const q = (document.getElementById("historySearchInput")?.value || "").trim().toLowerCase();
+      return state.historyRows.filter(r => {
+        if (df && normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen) !== df) return false;
+        if (!q) return true;
+        const hay = [
+          r.pcode, r.pcodename, r.noDokumen, r.namaDokumen,
+          r.periode, r.tahun, r.qty, r.selisih,
+          getHistoryUserLabel(r), getHistoryDateTimeLabel(r)
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
     }
 
     function renderHistoryView() {
       const rows = getFilteredHistoryRows();
-      document.getElementById("historySummary").textContent = `${rows.length} baris`;
-      const thead = document.getElementById("historyThead");
-      const tbody = document.getElementById("historyTableBody");
+      const unitLabel = state.historyType === "AGING" ? "baris aging" : (state.historyType === "OPNAME" ? "baris" : "dokumen");
+      document.getElementById("historySummary").textContent = `${rows.length} ${unitLabel}`;
+      const wrap = document.getElementById("historyCardList");
+
+      if (!rows.length) {
+        wrap.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl px-4 py-8 text-center text-xs text-slate-400">Tidak ada data historis.</div>`;
+        return;
+      }
 
       if (state.historyType === "AGING") {
-        thead.innerHTML = `<tr><th class="px-3 py-2">TANGGAL</th><th class="px-3 py-2">PCODE</th><th class="px-3 py-2">PERIODE</th><th class="px-3 py-2">TAHUN</th><th class="px-3 py-2">QTY</th></tr>`;
-        tbody.innerHTML = rows.length
-          ? rows.map(r => `<tr><td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(normalizeDateOnly(r.tanggal))}</td><td class="px-3 py-1.5 font-mono font-bold">${escapeHtml(r.pcode)}</td><td class="px-3 py-1.5">${escapeHtml(r.periode)}</td><td class="px-3 py-1.5">${escapeHtml(r.tahun)}</td><td class="px-3 py-1.5 font-bold">${escapeHtml(r.qty)}</td></tr>`).join("")
-          : `<tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Tidak ada data historis aging stock.</td></tr>`;
-      } else if (state.historyType === "OPNAME") {
-        thead.innerHTML = `<tr><th class="px-3 py-2">TANGGAL</th><th class="px-3 py-2">PCODE</th><th class="px-3 py-2">NAMA</th><th class="px-3 py-2 text-right">KRT</th><th class="px-3 py-2 text-right">TGH</th><th class="px-3 py-2 text-right">PCS</th><th class="px-3 py-2 text-right">SELISIH</th></tr>`;
-        tbody.innerHTML = rows.length
-          ? rows.map(r => `<tr><td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(normalizeDateOnly(r.tanggal))}</td><td class="px-3 py-1.5 font-mono font-bold">${escapeHtml(r.pcode)}</td><td class="px-3 py-1.5">${escapeHtml(r.pcodename)}</td><td class="px-3 py-1.5 text-right font-mono">${escapeHtml(r.kartonFisik)}</td><td class="px-3 py-1.5 text-right font-mono">${escapeHtml(r.tengahFisik)}</td><td class="px-3 py-1.5 text-right font-mono">${escapeHtml(r.kecilFisik)}</td><td class="px-3 py-1.5 text-right font-mono font-bold">${escapeHtml(r.selisih)}</td></tr>`).join("")
-          : `<tr><td colspan="7" class="px-3 py-8 text-center text-slate-400">Tidak ada data historis opname.</td></tr>`;
-      } else {
-        thead.innerHTML = `<tr><th class="px-3 py-2">TANGGAL</th><th class="px-3 py-2">NO DOK</th><th class="px-3 py-2">PCODE</th><th class="px-3 py-2">NAMA</th><th class="px-3 py-2 text-right">KRT</th><th class="px-3 py-2 text-right">TGH</th><th class="px-3 py-2 text-right">PCS</th></tr>`;
-        tbody.innerHTML = rows.length
-          ? rows.map(r => `<tr><td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen))}</td><td class="px-3 py-1.5 font-mono">${escapeHtml(r.noDokumen)}</td><td class="px-3 py-1.5 font-mono font-bold">${escapeHtml(r.pcode)}</td><td class="px-3 py-1.5">${escapeHtml(r.pcodename || "-")}</td><td class="px-3 py-1.5 text-right font-mono">${r.karton ?? 0}</td><td class="px-3 py-1.5 text-right font-mono">${r.tengah ?? 0}</td><td class="px-3 py-1.5 text-right font-mono">${r.kecil ?? 0}</td></tr>`).join("")
-          : `<tr><td colspan="7" class="px-3 py-8 text-center text-slate-400">Tidak ada data historis dokumen ${escapeHtml(state.historyType.toLowerCase())}.</td></tr>`;
+        wrap.innerHTML = rows.map(r => {
+          const dt = getHistoryDateTimeLabel(r);
+          const user = getHistoryUserLabel(r);
+          return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900 font-mono">${escapeHtml(r.pcode || "-")}</div>
+              <div class="text-[11px] font-mono text-slate-500 shrink-0">${escapeHtml(dt || "-")}</div>
+            </div>
+            <div class="text-xs font-bold text-slate-800 uppercase">${escapeHtml(r.pcodename || "-")}</div>
+            <div class="flex items-center justify-between gap-2 pt-0.5 text-xs">
+              <span class="font-semibold text-amber-800">Periode: ${escapeHtml(r.periode || "-")} / ${escapeHtml(r.tahun || "-")}</span>
+              <span class="font-bold text-slate-800 tabular-nums">Qty: ${escapeHtml(r.qty ?? 0)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">Oleh: ${escapeHtml(user)}</div>
+          </div>`;
+        }).join("");
+        return;
       }
+
+      if (state.historyType === "OPNAME") {
+        wrap.innerHTML = rows.map(r => {
+          const dt = getHistoryDateTimeLabel(r);
+          const user = getHistoryUserLabel(r);
+          const k = r.kartonFisik || "-";
+          const t = r.tengahFisik || "-";
+          const p = r.kecilFisik || "-";
+          const sel = r.selisih || "-";
+          const isNeg = String(sel).trim().startsWith("-");
+          return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900 font-mono">${escapeHtml(r.pcode || "-")}</div>
+              <div class="text-[11px] font-mono text-slate-500 shrink-0">${escapeHtml(dt || "-")}</div>
+            </div>
+            <div class="text-xs font-bold text-slate-800 uppercase">${escapeHtml(r.pcodename || "-")}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] font-mono">
+              <span class="text-slate-700">K:${escapeHtml(k)} / T:${escapeHtml(t)} / P:${escapeHtml(p)}</span>
+              <span class="font-bold ${isNeg ? "text-red-700" : "text-slate-800"}">Selisih: ${escapeHtml(sel)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">Oleh: ${escapeHtml(user)}</div>
+          </div>`;
+        }).join("");
+        return;
+      }
+
+      const isMasuk = state.historyType === "MASUK";
+      const qtyCls = isMasuk ? "text-blue-700" : "text-emerald-700";
+      wrap.innerHTML = rows.map(r => {
+        const dt = getHistoryDateTimeLabel(r);
+        const user = getHistoryUserLabel(r);
+        const tglDok = normalizeDateOnly(r.tglDokumen || r.tanggal || "");
+        return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-extrabold text-slate-900 font-mono">${escapeHtml(r.pcode || "-")} <span class="text-slate-400 mx-1">•</span> <span class="font-sans">${escapeHtml(r.namaDokumen || "")} ${escapeHtml(r.noDokumen || "")}</span></div>
+            <div class="text-[11px] font-mono text-slate-500 shrink-0">${escapeHtml(dt || "-")}</div>
+          </div>
+          <div class="text-xs font-bold text-slate-800 uppercase">${escapeHtml(r.pcodename || "-")}</div>
+          <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-mono">
+            <span class="font-bold ${qtyCls}">KRT:${r.karton ?? 0} / TGH:${r.tengah ?? 0} / PCS:${r.kecil ?? 0}</span>
+            <span class="text-slate-500">Tgl Dok: ${escapeHtml(tglDok || "-")}</span>
+          </div>
+          <div class="text-[11px] text-slate-500">Oleh: ${escapeHtml(user)}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function exportHistoryTxt() {
+      if (!canDownloadData()) return showToast("Akses ditolak: Helper & Checker Gudang tidak punya akses download data.", true);
+      const df = document.getElementById("historyDateSelect").value || "ALL";
+      const rows = getFilteredHistoryRows();
+      if (!rows.length) return showToast("Tidak ada data historis untuk diexport", true);
+
+      let lines = [];
+      if (state.historyType === "OPNAME") {
+        lines = rows.map(r => [r.pcode, r.pcodename, r.kartonFisik || "", r.tengahFisik || "", r.kecilFisik || "", r.selisih || "", getHistoryUserLabel(r), state.branchName, state.gd, normalizeDateOnly(r.tanggal), getHistoryTimeLabel(r)].join("|"));
+      } else {
+        lines = rows.map(r => [normalizeDateOnly(r.tglDokumen), r.namaDokumen || "", r.noDokumen || "", r.pcode || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0, state.branchName, getHistoryUserLabel(r), normalizeDateOnly(r.tanggal || r.tglInput), getHistoryTimeLabel(r)].join("|"));
+      }
+      downloadBlob(lines.join("\n") + "\n", `HISTORIS_${state.historyType}_${df}.txt`, "text/plain;charset=utf-8");
     }
 
     function exportHistoryXls() {
@@ -1672,18 +1907,18 @@
 
       let wsData = [];
       if (state.historyType === "OPNAME") {
-        wsData = [["TANGGAL","PCODE","PCODENAME","KARTON","TENGAH","KECIL","SELISIH"]].concat(
-          rows.map(r => [normalizeDateOnly(r.tanggal), r.pcode || "", r.pcodename || "", r.kartonFisik || "", r.tengahFisik || "", r.kecilFisik || "", r.selisih || ""])
+        wsData = [["TANGGAL","JAM","USER","PCODE","PCODENAME","KARTON","TENGAH","KECIL","SELISIH"]].concat(
+          rows.map(r => [normalizeDateOnly(r.tanggal), getHistoryTimeLabel(r), getHistoryUserLabel(r), r.pcode || "", r.pcodename || "", r.kartonFisik || "", r.tengahFisik || "", r.kecilFisik || "", r.selisih || ""])
         );
       } else {
-        wsData = [["TANGGAL","NO DOKUMEN","PCODE","PCODENAME","KARTON","TENGAH","PCS"]].concat(
-          rows.map(r => [normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen), r.noDokumen || "", r.pcode || "", r.pcodename || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0])
+        wsData = [["TANGGAL","JAM","USER","TGL DOK","NAMA DOK","NO DOKUMEN","PCODE","PCODENAME","KARTON","TENGAH","PCS"]].concat(
+          rows.map(r => [normalizeDateOnly(r.tanggal || r.tglInput || r.tglDokumen), getHistoryTimeLabel(r), getHistoryUserLabel(r), normalizeDateOnly(r.tglDokumen), r.namaDokumen || "", r.noDokumen || "", r.pcode || "", r.pcodename || "", r.karton ?? 0, r.tengah ?? 0, r.kecil ?? 0])
         );
       }
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, `HISTORIS_${state.historyType}`);
-      XLSX.writeFile(wb, `HISTORIS_${state.historyType}_${df}.xlsx`);
+      XLSX.writeFile(wb, `HISTORIS_${state.historyType}_${df}.csv`);
     }
 
     function exportHistoryAgingXls() {
