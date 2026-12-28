@@ -6,10 +6,26 @@
   <title>TOOLS OPNAME - ELITE TEAM</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
   <style>
     html, body { max-width: 100%; overflow-x: hidden; }
     body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #eef1f5; color: #1f2937; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes scanLaser {
+      0% { top: 8%; opacity: 0.7; }
+      50% { top: 90%; opacity: 1; }
+      100% { top: 8%; opacity: 0.7; }
+    }
+    .scan-laser-line {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 2.5px;
+      background: #ef4444;
+      box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.85);
+      border-radius: 9999px;
+      animation: scanLaser 2s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen overflow-x-hidden">
@@ -190,14 +206,6 @@
           <button type="button" onclick="toggleSearchBar()" class="px-2 py-1.5 rounded border border-slate-300 text-xs font-semibold">Tutup</button>
         </div>
 
-        <div id="scannerBox" class="hidden bg-black border-b border-slate-200 relative">
-          <video id="scannerVideo" class="w-full h-56 object-cover bg-black" playsinline webkit-playsinline muted autoplay></video>
-          <div class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900 text-white text-[11px]">
-            <span id="mainScannerStatus" class="truncate flex-1">Arahkan kamera ke barcode...</span>
-            <button type="button" onclick="stopMainScanner()" class="text-red-300 font-bold">Tutup</button>
-          </div>
-        </div>
-
         <div id="scanPickBox" class="hidden px-3 py-2 bg-amber-50 border-b border-amber-200 text-xs space-y-1.5">
           <div class="flex items-center justify-between">
             <span id="scanPickTitle" class="font-bold text-amber-900">Pilih PCODE:</span>
@@ -302,7 +310,7 @@
           </svg>
           <span>DASHBOARD</span>
         </button>
-        <button type="button" onclick="toggleSearchBar(); toggleMainScanner();" class="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#111827] hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide shadow-sm">
+        <button type="button" onclick="startCameraScan('main')" class="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#111827] hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide shadow-sm">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M7 12h10" />
           </svg>
@@ -342,6 +350,91 @@
       <button type="button" onclick="logoutUser()" class="font-bold text-[#d92d20] shrink-0 ml-2">Keluar</button>
     </div>
   </aside>
+
+  <!-- FULLSCREEN SCANNER (UTAMA) -->
+  <div id="scannerBox" class="hidden fixed inset-0 z-[70] bg-black overflow-hidden">
+    <video id="scannerVideo" class="absolute inset-0 w-full h-full object-cover" playsinline webkit-playsinline muted autoplay></video>
+    <!-- Header Overlay -->
+    <div class="absolute top-0 inset-x-0 z-20 flex items-center justify-between p-4 pt-6 bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+      <div class="bg-black/45 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10">
+        <div class="text-white text-sm font-bold leading-tight">Scan Barcode Produk</div>
+        <div class="text-white/75 text-[11px] leading-tight mt-0.5">Smart Scan • Otomatis & Cepat</div>
+      </div>
+      <button type="button" onclick="stopMainScanner()" aria-label="Tutup Scanner" class="w-10 h-10 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <!-- Viewfinder -->
+    <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none px-6">
+      <div class="relative w-full max-w-[300px] h-[180px] rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]">
+        <div class="absolute -top-0.5 -left-0.5 w-8 h-8 border-t-4 border-l-4 border-red-500 rounded-tl-xl"></div>
+        <div class="absolute -top-0.5 -right-0.5 w-8 h-8 border-t-4 border-r-4 border-red-500 rounded-tr-xl"></div>
+        <div class="absolute -bottom-0.5 -left-0.5 w-8 h-8 border-b-4 border-l-4 border-red-500 rounded-bl-xl"></div>
+        <div class="absolute -bottom-0.5 -right-0.5 w-8 h-8 border-b-4 border-r-4 border-red-500 rounded-br-xl"></div>
+        <div class="scan-laser-line"></div>
+      </div>
+    </div>
+    <!-- Footer Controls -->
+    <div class="absolute bottom-0 inset-x-0 z-20 p-4 pb-8 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex flex-col items-center gap-4">
+      <p id="mainScannerStatus" class="text-white text-center text-xs sm:text-sm font-medium px-4 drop-shadow">Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)</p>
+      <div class="flex items-center justify-center gap-2.5 w-full max-w-sm">
+        <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold cursor-pointer active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>Foto</span>
+          <input type="file" accept="image/*" class="hidden" onchange="scanFromPhotoFile(event,'main')" />
+        </label>
+        <button type="button" id="mainFlashBtn" onclick="toggleCameraFlash('main')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span id="mainFlashLabel">Flash Off</span>
+        </button>
+        <button type="button" onclick="switchCameraFacing('main')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>Balik</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN SCANNER (UPDATE BARCODE) -->
+  <div id="bcScannerBox" class="hidden fixed inset-0 z-[75] bg-black overflow-hidden">
+    <video id="bcScannerVideo" class="absolute inset-0 w-full h-full object-cover" playsinline webkit-playsinline muted autoplay></video>
+    <div class="absolute top-0 inset-x-0 z-20 flex items-center justify-between p-4 pt-6 bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+      <div class="bg-black/45 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10">
+        <div class="text-white text-sm font-bold leading-tight">Scan Update Barcode</div>
+        <div class="text-white/75 text-[11px] leading-tight mt-0.5">Smart Scan • Otomatis & Cepat</div>
+      </div>
+      <button type="button" onclick="stopBarcodeScanner()" aria-label="Tutup Scanner" class="w-10 h-10 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none px-6">
+      <div class="relative w-full max-w-[300px] h-[180px] rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]">
+        <div class="absolute -top-0.5 -left-0.5 w-8 h-8 border-t-4 border-l-4 border-red-500 rounded-tl-xl"></div>
+        <div class="absolute -top-0.5 -right-0.5 w-8 h-8 border-t-4 border-r-4 border-red-500 rounded-tr-xl"></div>
+        <div class="absolute -bottom-0.5 -left-0.5 w-8 h-8 border-b-4 border-l-4 border-red-500 rounded-bl-xl"></div>
+        <div class="absolute -bottom-0.5 -right-0.5 w-8 h-8 border-b-4 border-r-4 border-red-500 rounded-br-xl"></div>
+        <div class="scan-laser-line"></div>
+      </div>
+    </div>
+    <div class="absolute bottom-0 inset-x-0 z-20 p-4 pb-8 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex flex-col items-center gap-4">
+      <p id="bcScannerStatus" class="text-white text-center text-xs sm:text-sm font-medium px-4 drop-shadow">Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)</p>
+      <div class="flex items-center justify-center gap-2.5 w-full max-w-sm">
+        <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold cursor-pointer active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>Foto</span>
+          <input type="file" accept="image/*" class="hidden" onchange="scanFromPhotoFile(event,'bc')" />
+        </label>
+        <button type="button" id="bcFlashBtn" onclick="toggleCameraFlash('bc')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span id="bcFlashLabel">Flash Off</span>
+        </button>
+        <button type="button" onclick="switchCameraFacing('bc')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white text-xs font-bold active:scale-95 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>Balik</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL DOWNLOAD DATA -->
   <div id="downloadMenuModal" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3">
@@ -517,10 +610,6 @@
         <h3 class="font-extrabold text-sm">UPDATE BARCODE</h3>
         <button type="button" onclick="closeBarcodeModal()" class="font-bold">✕</button>
       </div>
-      <div id="bcScannerBox" class="hidden rounded overflow-hidden border bg-black shrink-0">
-        <video id="bcScannerVideo" class="w-full h-44 object-cover bg-black" playsinline webkit-playsinline muted autoplay></video>
-        <div class="flex justify-between px-3 py-1.5 bg-slate-900 text-white text-[11px]"><span id="bcScannerStatus">Arahkan kamera...</span><button type="button" onclick="stopBarcodeScanner()" class="text-red-300 font-bold">Tutup</button></div>
-      </div>
       <div class="space-y-2 shrink-0">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input id="bcPcode" list="pcodeOptions" type="text" required oninput="onBcPcodeInput()" placeholder="PCODE" class="px-2.5 py-2 border rounded bg-white font-mono" />
@@ -693,9 +782,16 @@
     };
 
     const camSession = {
-      main: { active: false, stream: null, rafId: null },
-      bc:   { active: false, stream: null, rafId: null }
+      main: { active: false, stream: null, timerId: null, zxingControls: null, facingMode: "environment", flashOn: false, track: null, busy: false },
+      bc:   { active: false, stream: null, timerId: null, zxingControls: null, facingMode: "environment", flashOn: false, track: null, busy: false }
     };
+    let zxingReader = null;
+    function getZxingReader() {
+      if (!zxingReader && window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) {
+        zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
+      }
+      return zxingReader;
+    }
 
     function todayStr() {
       const d = new Date();
@@ -851,7 +947,7 @@
     function showToast(msg, isErr = false) {
       const el = document.getElementById("toast");
       el.textContent = msg;
-      el.className = `fixed bottom-20 right-4 z-50 max-w-[90vw] px-4 py-2 rounded text-white text-xs font-bold shadow ${isErr ? "bg-red-700" : "bg-slate-900"}`;
+      el.className = `fixed bottom-20 right-4 z-[80] max-w-[90vw] px-4 py-2 rounded text-white text-xs font-bold shadow ${isErr ? "bg-red-700" : "bg-slate-900"}`;
       el.classList.remove("hidden");
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
@@ -2059,12 +2155,63 @@
     function stopMainScanner() { stopCameraScan("main"); }
     function toggleBarcodeScanner() { camSession.bc.active ? stopBarcodeScanner() : startCameraScan("bc"); }
     function stopBarcodeScanner() { stopCameraScan("bc"); }
+
+    function updateFlashUi(mode) {
+      const s = camSession[mode];
+      const lbl = document.getElementById(mode === "main" ? "mainFlashLabel" : "bcFlashLabel");
+      const btn = document.getElementById(mode === "main" ? "mainFlashBtn" : "bcFlashBtn");
+      if (lbl) lbl.textContent = s.flashOn ? "Flash On" : "Flash Off";
+      if (btn) {
+        btn.classList.toggle("bg-amber-500/80", s.flashOn);
+        btn.classList.toggle("bg-white/15", !s.flashOn);
+      }
+    }
+
+    async function toggleCameraFlash(mode) {
+      const s = camSession[mode];
+      if (!s.active || !s.track) return showToast("Kamera belum aktif", true);
+      try {
+        const caps = s.track.getCapabilities ? s.track.getCapabilities() : {};
+        if (!caps.torch) return showToast("Flash/senter tidak didukung di perangkat ini", true);
+        const next = !s.flashOn;
+        await s.track.applyConstraints({ advanced: [{ torch: next }] });
+        s.flashOn = next;
+        updateFlashUi(mode);
+      } catch (_) {
+        showToast("Gagal mengubah status flash", true);
+      }
+    }
+
+    function switchCameraFacing(mode) {
+      const s = camSession[mode];
+      s.facingMode = s.facingMode === "environment" ? "user" : "environment";
+      startCameraScan(mode);
+    }
+
     function stopCameraScan(mode) {
-      const s = camSession[mode]; s.active = false;
-      if (s.rafId) cancelAnimationFrame(s.rafId);
-      if (s.stream) s.stream.getTracks().forEach(t => t.stop());
+      const s = camSession[mode];
+      s.active = false;
+      s.busy = false;
+      s.flashOn = false;
+      updateFlashUi(mode);
+      if (s.timerId) {
+        clearInterval(s.timerId);
+        s.timerId = null;
+      }
+      if (s.zxingControls && typeof s.zxingControls.stop === "function") {
+        try { s.zxingControls.stop(); } catch (_) {}
+        s.zxingControls = null;
+      }
+      if (s.stream) {
+        s.stream.getTracks().forEach(t => t.stop());
+        s.stream = null;
+      }
+      s.track = null;
+      const video = document.getElementById(mode === "main" ? "scannerVideo" : "bcScannerVideo");
+      if (video) video.srcObject = null;
       document.getElementById(mode === "main" ? "scannerBox" : "bcScannerBox").classList.add("hidden");
     }
+
     function onBarcodeDetected(mode, code) {
       const clean = String(code || "").trim().toLowerCase(); if (!clean) return;
       stopCameraScan(mode);
@@ -2086,36 +2233,118 @@
         showToast("Barcode tidak ada di daftar stok aktif", true);
       }
     }
+
     async function startCameraScan(mode) {
+      stopCameraScan(mode);
       const s = camSession[mode];
+      const statusEl = document.getElementById(mode === "main" ? "mainScannerStatus" : "bcScannerStatus");
       document.getElementById(mode === "main" ? "scannerBox" : "bcScannerBox").classList.remove("hidden");
       const video = document.getElementById(mode === "main" ? "scannerVideo" : "bcScannerVideo");
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-        s.stream = stream; s.active = true; video.srcObject = stream; await video.play();
-        const detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","qr_code"] }) : null;
-        const tick = async () => {
-          if (!s.active) return;
-          if (detector && video.readyState >= 2) {
-            try { const codes = await detector.detect(video); if (codes?.[0]?.rawValue) return onBarcodeDetected(mode, codes[0].rawValue); } catch (_) {}
+      if (statusEl) statusEl.textContent = "Membuka kamera...";
+
+      const constraints = {
+        video: {
+          facingMode: { ideal: s.facingMode || "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          focusMode: "continuous"
+        },
+        audio: false
+      };
+
+      // 1. Prioritaskan BarcodeDetector bawaan (paling cepat & responsif di Android Chrome)
+      if ("BarcodeDetector" in window) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          s.stream = stream;
+          s.track = stream.getVideoTracks()[0] || null;
+          s.active = true;
+          video.srcObject = stream;
+          await video.play();
+
+          const detector = new BarcodeDetector({
+            formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "itf", "qr_code"]
+          });
+          if (statusEl) statusEl.textContent = "Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)";
+
+          s.timerId = setInterval(async () => {
+            if (!s.active || s.busy || video.readyState < 2) return;
+            s.busy = true;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes[0] && codes[0].rawValue) {
+                onBarcodeDetected(mode, codes[0].rawValue);
+              }
+            } catch (_) {}
+            finally {
+              s.busy = false;
+            }
+          }, 120);
+          return;
+        } catch (err) {
+          console.warn("BarcodeDetector gagal, mencoba ZXing:", err);
+        }
+      }
+
+      // 2. Fallback ZXing
+      const reader = getZxingReader();
+      if (reader) {
+        try {
+          s.active = true;
+          if (statusEl) statusEl.textContent = "Arahkan kamera ke barcode (EAN, Code128, QR, ITF, dll.)";
+          const controls = await reader.decodeFromConstraints(constraints, video, (result, err) => {
+            if (!s.active) return;
+            if (result && typeof result.getText === "function") {
+              const txt = String(result.getText() || "").trim();
+              if (txt) onBarcodeDetected(mode, txt);
+            }
+          });
+          if (!s.active) {
+            if (controls && typeof controls.stop === "function") controls.stop();
+            return;
           }
-          s.rafId = requestAnimationFrame(tick);
-        };
-        s.rafId = requestAnimationFrame(tick);
-      } catch (e) { showToast("Kamera gagal dibuka, gunakan tombol File", true); }
+          s.zxingControls = controls;
+          if (video.srcObject && typeof video.srcObject.getVideoTracks === "function") {
+            s.stream = video.srcObject;
+            s.track = video.srcObject.getVideoTracks()[0] || null;
+          }
+          return;
+        } catch (err) {
+          console.warn("ZXing gagal:", err);
+        }
+      }
+
+      if (statusEl) statusEl.textContent = "Kamera tidak tersedia. Gunakan tombol Foto.";
+      showToast("Kamera gagal dibuka, pastikan izin kamera aktif atau gunakan tombol Foto", true);
     }
+
     async function scanFromPhotoFile(ev, mode) {
       const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
       const url = URL.createObjectURL(f);
       try {
-        const img = new Image(); img.src = url; await new Promise(res => img.onload = res);
+        const img = new Image(); img.src = url;
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
         if ("BarcodeDetector" in window) {
-          const codes = await new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","qr_code"] }).detect(img);
-          if (codes?.[0]?.rawValue) return onBarcodeDetected(mode, codes[0].rawValue);
+          try {
+            const codes = await new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","qr_code"] }).detect(img);
+            if (codes?.[0]?.rawValue) return onBarcodeDetected(mode, codes[0].rawValue);
+          } catch (_) {}
+        }
+        const reader = getZxingReader();
+        if (reader) {
+          try {
+            const res = await reader.decodeFromImageElement(img);
+            if (res && typeof res.getText === "function" && res.getText().trim()) {
+              return onBarcodeDetected(mode, res.getText().trim());
+            }
+          } catch (_) {}
         }
         showToast("Barcode tidak terbaca dari foto", true);
+      } catch (_) {
+        showToast("Gagal membaca file foto", true);
       } finally { URL.revokeObjectURL(url); }
     }
+
     async function handleEdiFileUpload(ev) {
       const f = ev.target.files?.[0]; ev.target.value = ""; if (!f) return;
       if (!canUploadEdi()) return showToast("Akses ditolak: Helper & Checker Gudang tidak dapat mengupload EDI.", true);
